@@ -1,0 +1,8 @@
+[template]
+cargo_generate_version = ">=0.25.0"
+ignore = [".github/workflows/template.yml", "scripts/validate-template.sh"]
+# Preserve GitHub expressions and all shared configuration verbatim.
+include = ["Cargo.toml", "README.md", "src/lib.rs", "src/main.rs", ".github/workflows/ci.yml"]
+
+[conditional.'crate_type == "lib"']
+ignore = ["src/main.rs"]

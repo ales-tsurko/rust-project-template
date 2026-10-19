@@ -1,0 +1,112 @@
+# {{project-name}}
+
+
+
+
+## Development tooling
+
+The crate has no third-party Rust dependencies. Development uses these tools:
+
+| Tool | Purpose |
+| --- | --- |
+| just | Run the development commands |
+| Bash | Execute recipes, using Git Bash on Windows |
+| cargo-binstall | Install prebuilt Cargo development tools |
+| cargo-nextest | Run workspace tests |
+| rumdl | Lint and format Markdown |
+| cargo-llvm-cov | Produce LCOV coverage reports |
+| cargo-crap | Combine complexity with coverage |
+| similarity-rs | Detect duplicated Rust functions |
+| cargo-machete | Find unused Cargo dependencies |
+
+Install [`just` using its official installation instructions][just-install],
+then run `just init` to install the remaining development tools. Local setup and
+CI use the tool lists and setup recipes in `justfile`, without pinning tool
+release versions.
+
+Builds and Clippy use stable Rust. Formatting uses nightly rustfmt. Both
+channels track their latest releases.
+
+[just-install]: https://just.systems/man/en/installation.html
+
+
+
+
+## Commands
+
+Run these commands from the project root.
+
+| Command | Description |
+| --- | --- |
+| `just help` | List the available commands, also shown by bare `just` |
+| `just init` | Prepare development tooling |
+| `just check` | Check every workspace feature and target |
+| `just build` | Build the workspace with all features |
+{% if crate_type == "bin" %}| `just run [ARGS...]` | Run the executable and forward its arguments |
+{% endif %}| `just test [ARGS...]` | Run all tests or pass filters/options to nextest |
+| `just lint` | Check Clippy, formatting, Markdown and rustdoc warnings |
+| `just fmt` | Format Rust and Markdown |
+| `just code-health` | Check duplicates, unused deps and coverage/CRAP |
+
+Bare `just test` runs all workspace features and targets through nextest, then
+runs documentation tests. With arguments, it runs
+`cargo nextest run --workspace --all-features` and forwards the arguments
+unchanged. Use `--doc` to run documentation tests through Cargo, since nextest
+does not support them. For example:
+
+```sh
+just test preserves_unicode
+just test --lib
+just test -E 'test(preserves_unicode)'
+just test --doc
+just test preserves_unicode -- --nocapture
+```
+
+Nextest accepts test-name filters, filtersets (`-E`) and target selectors such
+as `--lib`. Selected tests do not force `--all-targets` or run documentation
+tests.
+
+`just code-health` also writes `target/crap.md` and fails when CRAP exceeds the
+tool's default threshold of 30. Coverage uses nextest tests. Documentation tests
+run separately through bare `just test` and are not in the LCOV report.
+
+
+### Lint policy
+
+The lint policy is defined in `Cargo.toml`, under `[workspace.lints.rust]`,
+`[workspace.lints.rustdoc]` and `[workspace.lints.clippy]`. It includes
+unsafe-code restrictions, documentation checks, and rules for panics, ignored
+results, async code, memory and numeric operations. The root crate inherits
+these workspace lints.
+
+`clippy.toml` configures test-specific exceptions. It does not list the enabled
+lints. `just lint` promotes Clippy and compiler warnings to errors with
+`-D warnings`, and checks rustdoc with `RUSTDOCFLAGS="-D warnings"`.
+
+Follow [STYLE.md](STYLE.md) for Rust and Markdown conventions. The formatter,
+Clippy configuration and workspace lints enforce the project rules.
+
+
+### Workspace configuration
+
+Workspace members opt into the root lint policy with:
+
+```toml
+[lints]
+workspace = true
+```
+
+Duplicate detection scans `src`. To include additional crate directories:
+
+```sh
+just similarity-args='src crates --threshold 0.92 --min-lines 12 --min-tokens 80 --fail-on-duplicates' code-health
+```
+
+`cargo-packages` defaults to `--workspace`. Override variables before the recipe
+name with `just VARIABLE=VALUE RECIPE`. The other configurable variables are
+`coverage-lcov` and `crap-report`.
+
+Environment variables `CARGO_PACKAGES`, `SIMILARITY_ARGS`, `COVERAGE_LCOV` and
+`CRAP_REPORT` also supply defaults.
+
+Crate publication is disabled by `publish = false` in `Cargo.toml`.
