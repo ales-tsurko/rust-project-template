@@ -8,10 +8,10 @@ coverage-lcov := env("COVERAGE_LCOV", "target/coverage.lcov")
 crap-report := env("CRAP_REPORT", "target/crap.md")
 crap-excludes := "--exclude '**/build.rs' --exclude '**/benches/**' --exclude '**/examples/**' --exclude '**/tests.rs' --exclude '**/*_tests.rs' --exclude '**/tests/**'"
 # Override this when adding crates outside src/.
-similarity-args := env("SIMILARITY_ARGS", "src --threshold 0.92 --min-lines 12 --min-tokens 80 --fail-on-duplicates")
+jscpd-args := env("JSCPD_ARGS", "src --format rust --min-lines 12 --min-tokens 80 --threshold 0")
 # Share the same unversioned tool installation between local setup and CI.
 platform-tools := "cargo-nextest rumdl"
-quality-tools := "cargo-llvm-cov cargo-crap similarity-rs cargo-machete"
+quality-tools := "cargo-llvm-cov cargo-crap jscpd cargo-machete"
 
 # Show the available commands, also the default behavior.
 help:
@@ -97,7 +97,7 @@ _quality-tools: _binstall
     cargo binstall --no-confirm --locked {{quality-tools}}
 
 _duplicates:
-    similarity-rs {{similarity-args}}
+    jscpd {{jscpd-args}}
 
 _unused-deps:
     cargo machete --skip-target-dir

@@ -52,7 +52,7 @@ before publishing. `publish = false` prevents accidental publication.
 | rumdl | Lint and format Markdown |
 | cargo-llvm-cov | Produce LCOV coverage reports |
 | cargo-crap | Combine complexity with coverage |
-| similarity-rs | Detect duplicated Rust functions |
+| jscpd | Detect duplicated code |
 | cargo-machete | Find unused Cargo dependencies |
 
 Install [`just` using its official installation instructions][just-install].
@@ -132,14 +132,16 @@ The duplicate-code check initially scans `src`. When adding crates, extend it,
 for example:
 
 ```sh
-just similarity-args='src crates --threshold 0.92 --min-lines 12 --min-tokens 80 --fail-on-duplicates' code-health
+just jscpd-args='src crates --format rust --min-lines 12 --min-tokens 80 --threshold 0' code-health
 ```
+
+`--threshold 0` fails the check when jscpd finds any duplicate.
 
 `cargo-packages` defaults to `--workspace`. Override variables before the recipe
 name with `just VARIABLE=VALUE RECIPE`. The other configurable variables are
 `coverage-lcov` and `crap-report`.
 
-Environment variables `CARGO_PACKAGES`, `SIMILARITY_ARGS`, `COVERAGE_LCOV` and
+Environment variables `CARGO_PACKAGES`, `JSCPD_ARGS`, `COVERAGE_LCOV` and
 `CRAP_REPORT` also supply defaults. Projects with mutually exclusive features
 should replace the default `--all-features` policy with an appropriate feature
 matrix.
@@ -150,8 +152,8 @@ matrix.
 ## CI
 
 GitHub Actions checks, tests and lints on Ubuntu, macOS and Windows for pull
-requests and pushes to `main`. The separate Ubuntu code-health job runs `just
-code-health`. Workflows can also be started manually.
+requests and pushes to `main`. The separate Ubuntu code-health job runs
+`just code-health`. Workflows can also be started manually.
 
 CI caches Rust build artifacts and cancels superseded runs on the same ref. Tool
 installation uses the same unversioned setup as `just init`. Rust stable and
